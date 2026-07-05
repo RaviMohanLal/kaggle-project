@@ -1,0 +1,38 @@
+# Implementation Plan - Behavior Classification and Severity Routing
+
+Add a behavior classification node and severity routing branch to the `child-support-agent` graph workflow.
+
+## User Review Required
+
+> [!IMPORTANT]
+> The workflow structure will be updated to direct all incoming queries through the `behavior_classifier` and `severity_router` before deciding on calming, engagement, or safety intervention pathways.
+
+## Open Questions
+
+No open questions.
+
+## Proposed Changes
+
+### Component: child-support-agent App
+
+We will modify `app/agent.py` to:
+- Define the `BehaviorAnalysis` Pydantic model for structured classification output.
+- Define `behavior_classifier` (an LLM node using `LlmAgent`) that outputs severity and likely trigger.
+- Define `severity_router` (a code node) that routes based on severity (`mild_moderate` vs `safety_risk`).
+- Define `safety_agent` (an LLM node using `LlmAgent`) to address safety-critical situations.
+- Re-wire the `Workflow` edges as follows:
+  1. `START` -> `load_profile`
+  2. `load_profile` -> `behavior_classifier`
+  3. `behavior_classifier` -> `severity_router`
+  4. `severity_router` -> `{ "mild_moderate": router_node, "safety_risk": safety_agent }`
+  5. `router_node` -> `{ "calming": calming_agent, "engagement": engagement_agent, "__DEFAULT__": default_agent }`
+
+#### [MODIFY] [agent.py](file:///c:/kaggle-capstone/child-support-agent/app/agent.py)
+Update imports, add model schemas, implement the new nodes, and update the `Workflow` definition.
+
+## Verification Plan
+
+### Automated Tests
+- Test the new nodes using `agents-cli run` with:
+  - A mild/moderate behavior situation query (should route to calming or engagement).
+  - A safety-critical situation query (should route to the safety agent).

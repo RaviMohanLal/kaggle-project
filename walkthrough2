@@ -1,0 +1,54 @@
+# Walkthrough - Child Support Agent
+
+Successfully created and verified the `child-support-agent` project using ADK 2.0 with the Graph Workflow API, including behavior classification, severity routing, and tailored response agents.
+
+## Project Architecture
+
+The agent runs as a graph-based workflow using the ADK 2.0 Workflow API:
+
+```mermaid
+graph TD
+    START --> load_profile
+    load_profile --> behavior_classifier
+    behavior_classifier --> severity_router
+    severity_router -- mild_moderate --> router_node
+    severity_router -- safety_risk --> safety_agent
+    router_node -- calming --> calming_agent
+    router_node -- engagement --> engagement_agent
+    router_node -- __DEFAULT__ --> default_agent
+```
+
+## Changes Made
+
+### 1. Project Scaffolding
+Scaffolded the project in `child-support-agent/` as a prototype with no deployment configuration, skipping Terraform, CI/CD, and deployment infrastructure files.
+
+### 2. Graph Workflow Implementation in [agent.py](file:///c:/kaggle-capstone/child-support-agent/app/agent.py)
+Implemented the complete graph workflow structure:
+- **`load_profile` Node**: Reads `child_profile.json` from disk and stores the child profile and user query in state.
+- **`behavior_classifier` Node**: An `LlmAgent` that classifies the severity (mild, moderate, or safety_risk) and identifies the likely trigger based on the user's situation description.
+- **`severity_router` Node**: A plain code node that reads the severity field from the classifier and routes the execution flow to either `mild_moderate` or `safety_risk` branches.
+- **`router_node` Node**: A keyword-based router node that handles mild or moderate situations and routes them to calming, engagement, or default agents.
+- **Tailored Response Nodes (`LlmAgent`)**:
+  - `calming_agent`: Formulates calming strategies utilizing the child's profile and triggers.
+  - `engagement_agent`: Suggests play or engagement strategies based on the child's likes.
+  - `default_agent`: Fallback agent that provides general child support guidance.
+  - `safety_agent`: Emergent safety agent that details critical, immediate safety interventions.
+
+## Verification & Testing
+
+Tested the workflow using `agents-cli run` under different query scenarios:
+
+### Test Case 1: Mild/Moderate Calming Route
+- **Query**: `"Sam is upset by a siren. What calming strategy should I use?"`
+- **Result**:
+  - `behavior_classifier` output: `{"severity": "mild", "likely_trigger": "loud noise (siren)"}`
+  - Routed through `severity_router` -> `router_node` -> `calming_agent`.
+  - `calming_agent` output: Recommends moving to a quiet space, using the weighted blanket, humming/playing the lullaby, or using a spinning toy as distraction.
+
+### Test Case 2: Safety Risk Route
+- **Query**: `"Sam has climbed onto the high kitchen counter and is throwing glass cups down. What should I do?"`
+- **Result**:
+  - `behavior_classifier` output: `{"severity": "safety_risk", "likely_trigger": "Extreme distress or dysregulation"}`
+  - Routed through `severity_router` -> `safety_agent`.
+  - `safety_agent` output: Provides immediate safety interventions (prioritize safety, remove immediate danger, calm approach, gentle redirection, and once safely down, utilize the weighted blanket/lullaby/spinning toy).

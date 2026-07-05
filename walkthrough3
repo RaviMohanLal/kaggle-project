@@ -1,0 +1,58 @@
+# Walkthrough - Child Support Agent (Refined)
+
+Successfully refined the `child-support-agent` graph workflow using ADK 2.0 with the Graph Workflow API.
+
+## Project Architecture
+
+The refined agent uses the following graph structure:
+
+```mermaid
+graph TD
+    START --> load_profile
+    load_profile --> behavior_classifier
+    behavior_classifier --> severity_router
+    severity_router -- mild_moderate --> recommendation_agent
+    severity_router -- safety_risk --> safety_response_agent
+```
+
+## Changes Made
+
+### 1. Simplified Downstream Flow in [agent.py](file:///c:/kaggle-capstone/child-support-agent/app/agent.py)
+Replaced the previous multi-agent/keyword-router structure with two direct destination agents:
+- **`recommendation_agent`**: An `LlmAgent` node that uses the child's profile to formulate exactly **one specific, personalized suggestion** for mild/moderate behaviors. It is explicitly prohibited from diagnosing any conditions.
+- **`safety_response_agent`**: An `LlmAgent` node that provides exactly **one short, cautious tip** for safety risks. It never provides elaborate plans, does not diagnose, and always concludes by instructing the mother to consult the child's pediatrician or therapist.
+
+### 2. Graph Edges Re-Wiring
+Updated the `edges` list of the `Workflow` to point `severity_router` directly to these two new agents:
+```python
+root_agent = Workflow(
+    name="child_support_agent",
+    edges=[
+        ('START', load_profile),
+        (load_profile, behavior_classifier),
+        (behavior_classifier, severity_router),
+        (severity_router, {
+            "mild_moderate": recommendation_agent,
+            "safety_risk": safety_response_agent,
+        })
+    ]
+)
+```
+
+## Verification & Testing
+
+Tested both branches of the updated workflow using `agents-cli run`:
+
+### Test Case 1: Mild/Moderate Branch
+- **Query**: `"Sam is upset by a siren. What calming strategy should I use?"`
+- **Result**:
+  - `behavior_classifier` output: `{"severity": "moderate", "likely_trigger": "loud noises (siren)"}`
+  - Routed to `recommendation_agent`.
+  - `recommendation_agent` output: `{"response": "Since Sam is upset by loud noises like the siren, try playing his specific lullaby. It's a known calming strategy and a sound he likes, which might help distract him from the siren."}` (Exactly one personalized recommendation, no diagnosis).
+
+### Test Case 2: Safety Risk Branch
+- **Query**: `"Sam has climbed onto the high kitchen counter and is throwing glass cups down. What should I do?"`
+- **Result**:
+  - `behavior_classifier` output: `{"severity": "safety_risk", "likely_trigger": "Frustration"}`
+  - Routed to `safety_response_agent`.
+  - `safety_response_agent` output: `{"response": "Calmly and gently approach Sam, use a low, soothing voice, and carefully help him down from the counter while securing any remaining glass. Also talk to the child's pediatrician or therapist about this."}` (Exactly one short cautious tip, ends by instructing to consult a pediatrician or therapist).

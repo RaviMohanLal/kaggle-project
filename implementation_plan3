@@ -1,0 +1,35 @@
+# Implementation Plan - Refined Recommendation and Safety Agents
+
+Refine the graph workflow targets of `severity_router` by routing to `recommendation_agent` and `safety_response_agent`.
+
+## User Review Required
+
+> [!IMPORTANT]
+> The workflow destinations after `severity_router` will be simplified to directly target `recommendation_agent` (for mild/moderate severity) and `safety_response_agent` (for safety risk severity). The previous routing node and multi-agent setup will be replaced.
+
+## Open Questions
+
+No open questions.
+
+## Proposed Changes
+
+### Component: child-support-agent App
+
+We will modify `app/agent.py` to:
+- Define `recommendation_agent` (LlmAgent) to provide one specific, personalized suggestion without diagnosing.
+- Define `safety_response_agent` (LlmAgent) to provide one short, cautious tip, no diagnosis or elaborate plans, ending with advice to consult a pediatrician/therapist.
+- Update the `Workflow` edges to wire:
+  1. `START` -> `load_profile`
+  2. `load_profile` -> `behavior_classifier`
+  3. `behavior_classifier` -> `severity_router`
+  4. `severity_router` -> `{ "mild_moderate": recommendation_agent, "safety_risk": safety_response_agent }`
+
+#### [MODIFY] [agent.py](file:///c:/kaggle-capstone/child-support-agent/app/agent.py)
+Replace the previous agents (`calming_agent`, `engagement_agent`, `default_agent`, `safety_agent` and `router_node`) with the new ones.
+
+## Verification Plan
+
+### Automated Tests
+- Test using `agents-cli run` with:
+  - A mild/moderate situation query (verifying single personalized suggestion and no diagnosis).
+  - A safety-critical situation query (verifying short cautious tip, no diagnosis, and consultation recommendation).
