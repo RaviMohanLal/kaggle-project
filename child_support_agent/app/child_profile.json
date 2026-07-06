@@ -1,0 +1,21 @@
+{
+    "child_id": "child_001",
+    "name": "Sam",
+    "age": 6,
+    "communication_style": "limited speech, uses some gestures",
+    "known_likes": [
+        "dinosaurs",
+        "a specific lullaby",
+        "spinning toys"
+    ],
+    "known_dislikes_or_triggers": [
+        "loud noises",
+        "sudden transitions",
+        "scratchy clothing"
+    ],
+    "calming_strategies_that_have_worked": [
+        "weighted blanket",
+        "counting down before leaving somewhere",
+        "the lullaby"
+    ]
+}

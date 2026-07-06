@@ -1,4 +1,4 @@
-.PHONY: install playground run stop-server
+.PHONY: install playground run stop-server generate-traces grade
 
 install:
 	agents-cli install
@@ -11,3 +11,9 @@ run:
 
 stop-server:
 	uv run agents-cli run --stop-server
+
+generate-traces:
+	uv run python tests/eval/generate_traces.py
+
+grade:
+	uv run agents-cli eval grade
